@@ -41,3 +41,6 @@ export function createApp({ rateLimitMax = 20 } = {}) {
 
   return app;
 }
+
+const app = createApp();
+export default app;
