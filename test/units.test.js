@@ -77,7 +77,7 @@ test("plan prompt carries language and data", () => {
   assert.match(text, /"aqi":180/);
 });
 
-test("Gemini defaults to the supported flash model", async (t) => {
+test("Gemini defaults to the supported Flash-Lite model", async (t) => {
   const originalKey = process.env.GEMINI_API_KEY;
   const originalModel = process.env.GEMINI_MODEL;
   const originalFetch = globalThis.fetch;
@@ -99,6 +99,6 @@ test("Gemini defaults to the supported flash model", async (t) => {
   });
 
   assert.equal(await generate({ system: "test", contents: [] }), "ok");
-  assert.match(requestUrl, /models\/gemini-3\.8-flash:generateContent$/);
+  assert.match(requestUrl, /models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.deepEqual(requestBody.generationConfig, { thinkingConfig: { thinkingLevel: "low" } });
 });
