@@ -5,6 +5,7 @@ import { parseLocation, parseProfile, parseChat } from "../lib/validate.js";
 import { normalizePlan } from "../lib/plan-schema.js";
 import { createCache } from "../lib/cache.js";
 import { planPrompt } from "../lib/prompt.js";
+import { generate } from "../lib/gemini.js";
 
 test("commute impact computes round-trip CO2 and ranks alternatives", () => {
   const r = commuteImpact("car", 8);
@@ -74,4 +75,27 @@ test("plan prompt carries language and data", () => {
   const text = planPrompt({ location: { name: "X" }, conditions: { aqi: 180 }, profile: { language: "hi" }, impact: {} });
   assert.match(text, /LANGUAGE: Hindi/);
   assert.match(text, /"aqi":180/);
+});
+
+test("Gemini defaults to the supported flash model", async (t) => {
+  const originalKey = process.env.GEMINI_API_KEY;
+  const originalModel = process.env.GEMINI_MODEL;
+  const originalFetch = globalThis.fetch;
+  process.env.GEMINI_API_KEY = "test-key";
+  delete process.env.GEMINI_MODEL;
+  let requestUrl;
+  globalThis.fetch = async (url) => {
+    requestUrl = url;
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }) };
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
+    if (originalModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = originalModel;
+  });
+
+  assert.equal(await generate({ system: "test", contents: [] }), "ok");
+  assert.match(requestUrl, /models\/gemini-3\.8-flash:generateContent$/);
 });
