@@ -84,8 +84,10 @@ test("Gemini defaults to the supported flash model", async (t) => {
   process.env.GEMINI_API_KEY = "test-key";
   delete process.env.GEMINI_MODEL;
   let requestUrl;
-  globalThis.fetch = async (url) => {
+  let requestBody;
+  globalThis.fetch = async (url, options) => {
     requestUrl = url;
+    requestBody = JSON.parse(options.body);
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }) };
   };
   t.after(() => {
@@ -98,4 +100,5 @@ test("Gemini defaults to the supported flash model", async (t) => {
 
   assert.equal(await generate({ system: "test", contents: [] }), "ok");
   assert.match(requestUrl, /models\/gemini-3\.8-flash:generateContent$/);
+  assert.deepEqual(requestBody.generationConfig, { thinkingConfig: { thinkingLevel: "low" } });
 });
